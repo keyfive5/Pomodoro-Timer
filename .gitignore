@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+dist/
+web-build/
+*.p8
+credentials.json
+.DS_Store
+
+.expotoken

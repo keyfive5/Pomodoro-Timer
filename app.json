@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "Pomodoro",
+    "slug": "pomodoro-timer",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#171012",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.hasanzafar.pomodoro",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.hasanzafar.pomodoro",
+      "adaptiveIcon": {
+        "backgroundColor": "#171012",
+        "foregroundImage": "./assets/splash-icon.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/chime.wav"
+          ]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#171012"
+        }
+      ]
+    ],
+    "owner": "keyfive",
+    "extra": {
+      "eas": {
+        "projectId": "5f79f391-bb97-4a35-8859-952df93c4865"
+      }
+    }
+  }
+}

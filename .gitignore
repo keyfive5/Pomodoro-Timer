@@ -4,6 +4,7 @@ dist/
 web-build/
 *.p8
 credentials.json
+credentials/
 .DS_Store
 
 .expotoken

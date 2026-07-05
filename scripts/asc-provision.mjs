@@ -70,6 +70,32 @@ if (!bundle) {
   console.log(`Bundle ID already registered: ${bundle.id}`);
 }
 
+// 1b. Push Notifications capability — expo-notifications adds the
+// aps-environment entitlement even for local-only notifications, and the
+// provisioning profile must include the capability or Xcode signing fails.
+const caps = (await asc('GET', `/bundleIds/${bundle.id}/bundleIdCapabilities`)).data ?? [];
+if (!caps.some((c) => c.attributes.capabilityType === 'PUSH_NOTIFICATIONS')) {
+  await asc('POST', '/bundleIdCapabilities', {
+    data: {
+      type: 'bundleIdCapabilities',
+      attributes: { capabilityType: 'PUSH_NOTIFICATIONS' },
+      relationships: { bundleId: { data: { type: 'bundleIds', id: bundle.id } } },
+    },
+  });
+  console.log('Enabled Push Notifications capability on bundle ID');
+} else {
+  console.log('Push Notifications capability already enabled');
+}
+
+// 1c. Remove stale profiles for this app (they pre-date capability changes)
+const stale = (await asc('GET', '/profiles?filter[profileType]=IOS_APP_STORE&limit=200')).data.filter(
+  (p) => p.attributes.name.startsWith('Pomodoro AppStore')
+);
+for (const p of stale) {
+  await asc('DELETE', `/profiles/${p.id}`);
+  console.log(`Deleted stale profile ${p.id} (${p.attributes.name})`);
+}
+
 // 2. Distribution certificate (must match the .p12 we hold the key for)
 const certs = (await asc('GET', '/certificates?filter[certificateType]=IOS_DISTRIBUTION,DISTRIBUTION&limit=20')).data.filter(
   (c) => new Date(c.attributes.expirationDate) > new Date()

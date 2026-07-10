@@ -33,14 +33,19 @@ async function asc(method, path, body) {
   return json;
 }
 
-const version = (await asc('GET', `/apps/${APP_ID}/appStoreVersions?filter[appStoreState]=PREPARE_FOR_SUBMISSION&limit=1`)).data[0];
-if (!version) throw new Error('No version in Prepare for Submission');
-console.log(`Submitting version ${version.attributes.versionString}`);
+const EDITABLE = ['PREPARE_FOR_SUBMISSION', 'REJECTED', 'DEVELOPER_REJECTED', 'METADATA_REJECTED'];
+const version = (await asc('GET', `/apps/${APP_ID}/appStoreVersions?limit=3`)).data.find((v) =>
+  EDITABLE.includes(v.attributes.appStoreState)
+);
+if (!version) throw new Error('No editable version found');
+console.log(`Submitting version ${version.attributes.versionString} (state ${version.attributes.appStoreState})`);
 
-// Reuse an open submission if one exists, else create one
-let submission = (
-  await asc('GET', `/reviewSubmissions?filter[app]=${APP_ID}&filter[state]=READY_FOR_REVIEW&limit=1`)
-).data[0];
+// Reuse an open submission if one exists (including one bounced back with
+// unresolved issues after a rejection), else create one
+const OPEN_STATES = ['READY_FOR_REVIEW', 'UNRESOLVED_ISSUES'];
+let submission = (await asc('GET', `/reviewSubmissions?filter[app]=${APP_ID}&limit=10`)).data.find((s) =>
+  OPEN_STATES.includes(s.attributes.state)
+);
 if (!submission) {
   submission = (
     await asc('POST', '/reviewSubmissions', {
@@ -56,8 +61,20 @@ if (!submission) {
   console.log(`Reusing open review submission ${submission.id}`);
 }
 
+// Drop any rejected item left over from a previous round — a submission can't
+// be resubmitted while it still carries a rejected item.
+let items = (await asc('GET', `/reviewSubmissions/${submission.id}/items`)).data;
+for (const item of items) {
+  if (item.attributes.state === 'REJECTED') {
+    await asc('DELETE', `/reviewSubmissionItems/${item.id}`);
+    console.log(`Removed rejected item ${item.id}`);
+  }
+}
+items = (await asc('GET', `/reviewSubmissions/${submission.id}/items`)).data.filter(
+  (i) => !['REMOVED', 'REMOVING'].includes(i.attributes.state)
+);
+
 // Attach the version if not already attached
-const items = (await asc('GET', `/reviewSubmissions/${submission.id}/items`)).data;
 if (items.length === 0) {
   await asc('POST', '/reviewSubmissionItems', {
     data: {

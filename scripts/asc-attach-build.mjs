@@ -45,7 +45,11 @@ if (!ready) {
   process.exit(2);
 }
 
-const version = (await asc('GET', `/apps/${APP_ID}/appStoreVersions?filter[appStoreState]=PREPARE_FOR_SUBMISSION&limit=1`)).data[0];
+const EDITABLE = ['PREPARE_FOR_SUBMISSION', 'REJECTED', 'DEVELOPER_REJECTED', 'METADATA_REJECTED'];
+const version = (await asc('GET', `/apps/${APP_ID}/appStoreVersions?limit=3`)).data.find((v) =>
+  EDITABLE.includes(v.attributes.appStoreState)
+);
+if (!version) throw new Error('No editable version found');
 await asc('PATCH', `/appStoreVersions/${version.id}/relationships/build`, {
   data: { type: 'builds', id: ready.id },
 });
